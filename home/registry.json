@@ -1378,5 +1378,17 @@
     "code_bg": "#1a0f0a",
     "highlight_bg": "#2a180a",
     "bold": "#fb923c"
+  },
+  {
+    "title": "COMP3630 Chapter 12 Network Operations Monitoring HA and Disaster Recovery",
+    "filename": "comp3630-chapter-12-network-operations-monitoring-ha-and-disaster-recovery.html",
+    "category": "Networks",
+    "date": "2026-12-01 08:52 AM",
+    "accent": "#6d28d9",
+    "glow": "#1a0f3d",
+    "badge": "#5b21b6",
+    "code_bg": "#100a1a",
+    "highlight_bg": "#1a0f2e",
+    "bold": "#a78bfa"
   }
 ]

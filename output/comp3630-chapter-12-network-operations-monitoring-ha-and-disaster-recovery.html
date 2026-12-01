@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COMP3630 — Chapter 12: Network Operations, Monitoring, HA & Disaster Recovery</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f0f; color: #c8c8c8; }
+        header { background: linear-gradient(135deg, #1a0f3d, #1a1a2e); padding: 60px 40px 40px; border-bottom: 1px solid #2a2a2a; }
+        .tag { display: inline-block; background: #5b21b6; color: white; font-size: 0.75rem; padding: 4px 12px; border-radius: 20px; margin-bottom: 16px; letter-spacing: 1px; text-transform: uppercase; }
+        h1 { font-size: 2.4rem; color: #fff; margin-bottom: 8px; }
+        .subtitle { color: #888; font-size: 1rem; }
+        nav { display: flex; flex-wrap: wrap; gap: 10px; padding: 20px 40px; background: #111; border-bottom: 1px solid #1e1e1e; position: sticky; top: 0; z-index: 100; }
+        nav a { color: #5b21b6; font-size: 0.85rem; text-decoration: none; padding: 6px 14px; border-radius: 20px; border: 1px solid #2a2a2a; transition: all 0.2s; }
+        nav a:hover { background: #5b21b6; color: white; border-color: #5b21b6; }
+        main { max-width: 960px; margin: 0 auto; padding: 40px 20px; }
+        .section { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 16px; margin-bottom: 24px; overflow: hidden; }
+        .section-header { padding: 20px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; }
+        .section-header:hover { background: #222; }
+        .section-header h2 { font-size: 1.15rem; color: #5b21b6; }
+        .arrow { color: #666; font-size: 1.2rem; transition: transform 0.3s; }
+        .arrow.open { transform: rotate(90deg); }
+        .section-body { padding: 0 24px 24px; display: none; }
+        .section-body.open { display: block; }
+        p { line-height: 1.8; color: #ccc; margin-bottom: 12px; }
+        ul { padding-left: 20px; margin-bottom: 12px; }
+        strong { color: #a78bfa; }
+        li { color: #ccc; line-height: 1.8; margin-bottom: 4px; }
+        .highlight { background: #1a0f2e; border-left: 3px solid #5b21b6; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+        .highlight p { margin: 0; color: #c8c8c8; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+        .card { background: #111; border: 1px solid #2a2a2a; border-radius: 10px; padding: 16px; }
+        .card h3 { font-size: 0.9rem; color: #5b21b6; margin-bottom: 8px; }
+        .card p { font-size: 0.9rem; margin: 0; }
+        pre { background: #100a1a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 16px; font-family: 'Courier New', monospace; font-size: 0.85rem; color: #c8c8c8; overflow-x: auto; margin: 12px 0; line-height: 1.6; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th { background: #5b21b6; color: white; padding: 10px 14px; text-align: left; font-size: 0.85rem; }
+        td { padding: 10px 14px; border-bottom: 1px solid #2a2a2a; font-size: 0.9rem; color: #ccc; }
+        tr:hover td { background: #1e1e1e; }
+        .back { display: inline-block; margin-bottom: 32px; color: #5b21b6; text-decoration: none; font-size: 0.9rem; }
+        .back:hover { color: white; }
+        .pillars { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+        .pillar { background: #111; border: 1px solid #5b21b6; border-radius: 10px; padding: 16px; }
+        .pillar-num { font-size: 0.7rem; color: #5b21b6; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+        .pillar h3 { font-size: 0.95rem; color: #5b21b6; margin-bottom: 8px; }
+        .pillar p { font-size: 0.88rem; margin: 0; }
+        @media (max-width: 600px) { .grid, .pillars { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } nav { padding: 16px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="tag">Networks · Chapter 12</div>
+        <h1>Network Operations, Monitoring, HA & Disaster Recovery</h1>
+        <p class="subtitle">Telemetry, SNMP, CLI diagnostics, documentation, change control, high availability, backup methods, and DR planning</p>
+    </header>
+    <nav>
+        <a href="#monitoring">Monitoring & Observability</a>
+        <a href="#telemetry">Telemetry & Logging</a>
+        <a href="#severity">Severity Levels</a>
+        <a href="#syslog">Syslog & SIEM</a>
+        <a href="#metrics">Performance Metrics</a>
+        <a href="#quality">Traffic Quality</a>
+        <a href="#interface">Interface Diagnostics</a>
+        <a href="#baseline">Baselines</a>
+        <a href="#sla">SLAs & Availability</a>
+        <a href="#snmp">SNMP</a>
+        <a href="#cli">CLI Diagnostics</a>
+        <a href="#gui">GUI Tools</a>
+        <a href="#docs">Documentation</a>
+        <a href="#change">Change Control</a>
+        <a href="#ha">High Availability</a>
+        <a href="#recovery">Recovery Concepts</a>
+        <a href="#backup">Backup Methods</a>
+        <a href="#dr">Disaster Recovery</a>
+        <a href="#compliance">Compliance</a>
+        <a href="#lifecycle">Ops Lifecycle</a>
+    </nav>
+    <main>
+        <a href="../home/index.html" class="back">← Back to Home</a>
+
+        <div class="section" id="monitoring">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Network Monitoring & Observability</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <p>Proactive monitoring watches six critical operational dimensions to catch problems before users notice them.</p>
+                <div class="grid">
+                    <div class="card"><h3>Availability</h3><p>Is the device reachable? ICMP ping, SNMP polls, and synthetic transactions continuously verify that interfaces and services are up.</p></div>
+                    <div class="card"><h3>Performance</h3><p>Bandwidth utilization, CPU load, memory usage, and queue depth measured against established baselines to detect degradation trends.</p></div>
+                    <div class="card"><h3>Fault Detection</h3><p>Interface errors, CRC counters, link flaps, and SNMP traps surface hardware failures and physical-layer problems in real time.</p></div>
+                    <div class="card"><h3>Security Events</h3><p>ACL hit counts, failed authentication attempts, and anomalous traffic patterns feed into SIEM for correlation and alerting.</p></div>
+                    <div class="card"><h3>Configuration State</h3><p>Automated config backup and diff tools detect unauthorized or accidental changes to running configurations between polling cycles.</p></div>
+                    <div class="card"><h3>Capacity Trends</h3><p>Long-term utilization data forecasts when links, CPU, or storage will reach saturation, enabling proactive upgrades before brownouts occur.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="telemetry">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Telemetry & Device Logging</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <p>Device logs fall into two distinct categories that serve different operational purposes.</p>
+                <div class="grid">
+                    <div class="card"><h3>System Logs (Internal Health)</h3><p>Report on the device's own operational state: process crashes, memory exhaustion, interface state changes, authentication events, and configuration changes.</p></div>
+                    <div class="card"><h3>Flow Logs (In-Flight Traffic)</h3><p>Record metadata about traffic passing through the device: source/dest IP, port, protocol, bytes, and duration. Used for capacity planning, security investigation, and billing.</p></div>
+                </div>
+                <p style="margin-top:16px"><strong>Cisco Log Nomenclature:</strong></p>
+                <pre>%FACILITY-SEVERITY-MNEMONIC: Description
+
+%LINK-3-UPDOWN: Interface GigabitEthernet0/1, changed state to down
+%SYS-5-CONFIG_I: Configured from console by admin on vty0
+%SEC-6-IPACCESSLOGP: list BLOCK_EXT denied tcp 10.1.1.5(52341) -> 8.8.8.8(80)</pre>
+                <ul>
+                    <li><strong>FACILITY:</strong> The subsystem generating the message (LINK, SYS, SEC, OSPF, etc.).</li>
+                    <li><strong>SEVERITY:</strong> 0–7 numeric level indicating urgency.</li>
+                    <li><strong>MNEMONIC:</strong> Short code uniquely identifying the specific event type.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section" id="severity">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Syslog Severity Levels (0–7)</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <table>
+                    <tr><th>Level</th><th>Name</th><th>Meaning</th><th>Action</th></tr>
+                    <tr><td><strong>0</strong></td><td>Emergency</td><td>System is unusable</td><td>Immediate all-hands response</td></tr>
+                    <tr><td><strong>1</strong></td><td>Alert</td><td>Action must be taken immediately</td><td>Page on-call engineer now</td></tr>
+                    <tr><td><strong>2</strong></td><td>Critical</td><td>Critical conditions</td><td>Escalate to senior engineer</td></tr>
+                    <tr><td><strong>3</strong></td><td>Error</td><td>Error conditions</td><td>Open ticket; investigate within hours</td></tr>
+                    <tr><td><strong>4</strong></td><td>Warning</td><td>Warning conditions</td><td>Monitor; schedule investigation</td></tr>
+                    <tr><td><strong>5</strong></td><td>Notice</td><td>Normal but significant events</td><td>Log and review during business hours</td></tr>
+                    <tr><td><strong>6</strong></td><td>Informational</td><td>Informational messages</td><td>Retain for audit and troubleshooting</td></tr>
+                    <tr><td><strong>7</strong></td><td>Debug</td><td>Debug-level messages</td><td>Enable only during active troubleshooting -- very high volume</td></tr>
+                </table>
+                <div class="highlight"><p>Alert thresholds are typically set at severity 3 (Error) and above for paging, and severity 4 (Warning) for ticket creation. Debug (7) should never be left enabled in production -- it can saturate CPU and disk on busy devices.</p></div>
+            </div>
+        </div>
+
+        <div class="section" id="syslog">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Centralized Logging: Syslog & SIEM</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <div class="grid">
+                    <div class="card"><h3>Syslog Server</h3><p>All network devices forward log messages to a central syslog server (UDP/TCP port 514). Provides a single searchable log store -- eliminates logging into individual devices during incidents.</p></div>
+                    <div class="card"><h3>SIEM (Security Info & Event Management)</h3><p>Ingests logs from all sources (syslog, Windows Event Log, firewall, IDS). Correlates events across devices to detect multi-stage attacks that look innocent in isolation.</p></div>
+                    <div class="card"><h3>NTP Synchronization Requirement</h3><p>Log correlation across devices is useless if clocks are skewed. All devices must sync to NTP so timestamps align to the millisecond across the entire log stream.</p></div>
+                    <div class="card"><h3>Log Retention</h3><p>Compliance frameworks (PCI DSS, HIPAA, SOX) mandate minimum retention periods -- typically 1 year online, 7 years archived. SIEM storage tiers manage hot vs. cold log data.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="metrics">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Network Performance Metrics</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <table>
+                    <tr><th>Metric</th><th>Definition</th><th>Typical Target</th></tr>
+                    <tr><td><strong>Bandwidth</strong></td><td>Maximum rated capacity of a link (e.g. 1 Gbps). Potential, not actual.</td><td>N/A -- fixed by hardware</td></tr>
+                    <tr><td><strong>Throughput</strong></td><td>Actual data successfully transferred per second. Always less than bandwidth due to overhead, retransmits, and protocol headers.</td><td>&gt;80% of bandwidth sustained</td></tr>
+                    <tr><td><strong>Latency (RTT)</strong></td><td>Round-trip time for a packet to reach a destination and return. Measured in milliseconds.</td><td>&lt;10 ms LAN; &lt;50 ms WAN; &lt;150 ms VoIP</td></tr>
+                    <tr><td><strong>Jitter</strong></td><td>Variation in packet arrival delay. Causes choppy audio and video even when average latency is acceptable.</td><td>&lt;30 ms for VoIP (RFC 3550)</td></tr>
+                    <tr><td><strong>Packet Loss</strong></td><td>Percentage of transmitted packets that never arrive. Even 1% loss causes audible audio degradation and significant TCP throughput reduction.</td><td>&lt;0.1% for voice/video</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="section" id="quality">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Traffic Quality & Real-Time Application Impact</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <div class="grid">
+                    <div class="card"><h3>Jitter Effects</h3><p>RTP streams (VoIP, video conferencing) expect evenly spaced packet arrivals. Jitter causes out-of-order delivery that the jitter buffer must absorb -- excess jitter overflows the buffer and causes audible glitches.</p></div>
+                    <div class="card"><h3>Packet Loss Effects</h3><p>TCP retransmits lost segments, reducing throughput. UDP (used by VoIP and video) has no retransmit mechanism -- lost packets simply disappear, causing audio dropouts or video artifacts.</p></div>
+                    <div class="card"><h3>MOS Score</h3><p>Mean Opinion Score (1.0–5.0) rates perceived voice call quality. MOS below 3.5 is considered poor. Jitter and loss are the primary MOS degraders beyond latency.</p></div>
+                    <div class="card"><h3>QoS Remediation</h3><p>Prioritize RTP traffic with DSCP EF (Expedited Forwarding) marking. Allocate dedicated queues with guaranteed bandwidth and strict priority scheduling for voice and video streams.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="interface">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Interface Error Counters & Diagnostics</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <table>
+                    <tr><th>Counter</th><th>Indicates</th><th>Common Cause</th></tr>
+                    <tr><td><strong>CRC Errors</strong></td><td>Frames received with bad checksums</td><td>Faulty cable, bad SFP, EMI interference</td></tr>
+                    <tr><td><strong>Input Errors</strong></td><td>Total receive-side errors (CRC + runt + giant)</td><td>Physical layer problems on the incoming link</td></tr>
+                    <tr><td><strong>Output Drops</strong></td><td>Packets dropped in the transmit queue</td><td>Output interface congested; QoS queue overflow</td></tr>
+                    <tr><td><strong>Runts</strong></td><td>Frames shorter than 64 bytes</td><td>Collisions (half-duplex) or corrupted transmission</td></tr>
+                    <tr><td><strong>Giants</strong></td><td>Frames larger than the MTU</td><td>MTU mismatch; jumbo frames on a non-jumbo link</td></tr>
+                    <tr><td><strong>Late Collisions</strong></td><td>Collisions detected after the preamble window</td><td>Duplex mismatch (one side full, other half-duplex)</td></tr>
+                </table>
+                <pre>! Cisco IOS — view interface counters
+show interfaces GigabitEthernet0/1
+show interfaces GigabitEthernet0/1 counters errors</pre>
+            </div>
+        </div>
+
+        <div class="section" id="baseline">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Performance Baselines</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <p>A <strong>baseline</strong> is a statistical snapshot of normal network behavior collected over a representative time period (typically 2–4 weeks). Without a baseline, distinguishing a real anomaly from normal traffic variation is impossible.</p>
+                <ul>
+                    <li><strong>What to Baseline:</strong> Interface utilization per hour, CPU/memory on routers and switches, DNS query rates, DHCP lease consumption, top talkers by IP/protocol.</li>
+                    <li><strong>When to Update:</strong> After major infrastructure changes, seasonal demand shifts, or new application deployments that meaningfully change traffic patterns.</li>
+                    <li><strong>Anomaly Detection:</strong> Deviations of 2–3 standard deviations from the baseline trigger alerts -- catching DDoS floods, cryptominer infections, and storage system failures before they escalate.</li>
+                </ul>
+                <div class="highlight"><p>A sudden 40% increase in DNS query rate at 2 AM looks alarming in isolation. Against a baseline, it may be normal for backup jobs that query external NTP and update servers. Baselines provide the context that transforms raw telemetry into actionable intelligence.</p></div>
+            </div>
+        </div>
+
+        <div class="section" id="sla">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Availability Targets & SLAs</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <table>
+                    <tr><th>Availability</th><th>Annual Downtime</th><th>Monthly Downtime</th><th>Tier</th></tr>
+                    <tr><td><strong>99% ("Two Nines")</strong></td><td>87.6 hours</td><td>7.3 hours</td><td>Basic ISP / non-critical internal</td></tr>
+                    <tr><td><strong>99.9% ("Three Nines")</strong></td><td>8.76 hours</td><td>43.8 minutes</td><td>Standard enterprise SLA</td></tr>
+                    <tr><td><strong>99.99% ("Four Nines")</strong></td><td>52.6 minutes</td><td>4.4 minutes</td><td>Mission-critical (financial, healthcare)</td></tr>
+                    <tr><td><strong>99.999% ("Five Nines")</strong></td><td>5.26 minutes</td><td>26.3 seconds</td><td>Carrier-grade / life-safety systems</td></tr>
+                </table>
+                <div class="highlight"><p><strong>SLA vs. SLO vs. SLI:</strong> An SLI (Service Level Indicator) is the raw metric (uptime %). An SLO (Service Level Objective) is the internal target (99.9%). An SLA (Service Level Agreement) is the contractual commitment with financial penalties for breach.</p></div>
+            </div>
+        </div>
+
+        <div class="section" id="snmp">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>SNMP — Network Management Protocol</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <p>SNMP (Simple Network Management Protocol) is the standard protocol for polling device metrics and receiving event notifications from network infrastructure.</p>
+                <div class="grid">
+                    <div class="card"><h3>SNMP Polling (GET)</h3><p>NMS (Network Management System) periodically sends GET requests to query specific OIDs (Object Identifiers) in the device's MIB -- interface counters, CPU utilization, memory usage.</p></div>
+                    <div class="card"><h3>SNMP Traps</h3><p>Device proactively sends an unsolicited alert to the NMS when a significant event occurs -- link down, temperature threshold exceeded, authentication failure. No polling delay.</p></div>
+                    <div class="card"><h3>MIB (Management Information Base)</h3><p>Hierarchical database of all variables a device exposes via SNMP. OIDs are numeric tree paths (e.g., 1.3.6.1.2.1.1.1 = sysDescr). Standard MIBs (RFC 1213) plus vendor-specific extensions.</p></div>
+                    <div class="card"><h3>SNMPv3 Security</h3><p>Adds authentication (MD5/SHA) and encryption (AES) to SNMP. SNMPv1/v2c send community strings in plaintext -- never use on untrusted networks. Always use SNMPv3 in production.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="cli">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>CLI Diagnostic Tools (L1–L7)</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <table>
+                    <tr><th>Tool</th><th>Layer</th><th>Purpose</th></tr>
+                    <tr><td><strong>ping</strong></td><td>L3</td><td>Tests ICMP reachability to a destination IP. Verifies IP routing is functional and measures round-trip latency.</td></tr>
+                    <tr><td><strong>traceroute / tracert</strong></td><td>L3</td><td>Maps the hop-by-hop path to a destination using TTL expiry. Identifies exactly where a routing failure or latency spike occurs.</td></tr>
+                    <tr><td><strong>nslookup / dig</strong></td><td>L7 (DNS)</td><td>Queries DNS servers directly. Verifies name resolution, checks specific record types (A, MX, TXT), and identifies which DNS server is authoritative.</td></tr>
+                    <tr><td><strong>netstat / ss</strong></td><td>L4</td><td>Lists active TCP/UDP connections, listening ports, and socket states on a local machine. Identifies what services are bound and to which interfaces.</td></tr>
+                    <tr><td><strong>nmap</strong></td><td>L3–L7</td><td>Network scanner that discovers live hosts, open ports, OS fingerprints, and running service versions across a subnet.</td></tr>
+                    <tr><td><strong>iperf3</strong></td><td>L4</td><td>Generates TCP or UDP test traffic between two endpoints to measure achievable throughput, jitter, and packet loss on a path.</td></tr>
+                    <tr><td><strong>Wireshark / tcpdump</strong></td><td>L2–L7</td><td>Captures and decodes live packet streams. The definitive tool for protocol-level troubleshooting -- sees exactly what is on the wire.</td></tr>
+                    <tr><td><strong>show / debug (IOS)</strong></td><td>All</td><td>Cisco CLI commands that display routing tables, interface status, ARP/MAC tables, and real-time protocol debug output.</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="section" id="gui">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>GUI-Based Monitoring Tools</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <div class="grid">
+                    <div class="card"><h3>PRTG / Nagios / Zabbix</h3><p>Full-featured NMS platforms that poll SNMP, ping, and NetFlow data to build real-time dashboards, historical graphs, and alerting workflows across the entire infrastructure.</p></div>
+                    <div class="card"><h3>SolarWinds NPM</h3><p>Enterprise network performance monitor with topology maps, interface utilization heatmaps, and automated root-cause analysis across multi-vendor environments.</p></div>
+                    <div class="card"><h3>Grafana + Prometheus</h3><p>Open-source observability stack. Prometheus scrapes metrics from exporters (node_exporter, SNMP exporter); Grafana renders time-series dashboards and alert rules.</p></div>
+                    <div class="card"><h3>NetFlow / sFlow Analyzers</h3><p>Collect and visualize flow data exported by routers and switches. Show top talkers, protocol breakdowns, and application bandwidth consumption without full packet capture.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="docs">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Network Documentation</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <div class="grid">
+                    <div class="card"><h3>Physical Topology Diagram</h3><p>Maps actual cables, patch panels, switch ports, and rack locations. Essential for field technicians tracing physical faults.</p></div>
+                    <div class="card"><h3>Logical Topology Diagram</h3><p>Shows IP subnets, VLANs, routing domains, and firewall zones. Used by engineers designing changes and troubleshooting routing issues.</p></div>
+                    <div class="card"><h3>IP Address Management (IPAM)</h3><p>Spreadsheet or dedicated tool tracking every subnet, VLAN ID, gateway, DNS server, and static IP assignment across the organization.</p></div>
+                    <div class="card"><h3>Device Inventory</h3><p>Serial numbers, firmware versions, support contract expiry, and EOL dates for all hardware. Required for patching, vendor support, and budget planning.</p></div>
+                </div>
+                <p style="margin-top:16px"><strong>Key Reports & Agreements:</strong></p>
+                <ul>
+                    <li><strong>SLA Reports:</strong> Monthly uptime calculations, incident counts, and MTTR metrics delivered to service consumers.</li>
+                    <li><strong>Change Log:</strong> Record of every configuration change -- who, what, when, why, and rollback procedure.</li>
+                    <li><strong>Incident Reports (Post-Mortems):</strong> Root cause analysis, timeline of events, and corrective actions after outages.</li>
+                    <li><strong>MOU / MOA:</strong> Memoranda of Understanding or Agreement defining inter-departmental or inter-organization service expectations.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section" id="change">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Change Control & Configuration Governance</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <p>Uncontrolled configuration changes are the leading cause of network outages. Formal change control eliminates configuration drift and accidental service disruption.</p>
+                <ul>
+                    <li><strong>Change Request (CR):</strong> Formal ticket describing the proposed change, affected systems, risk assessment, rollback plan, and maintenance window.</li>
+                    <li><strong>Change Advisory Board (CAB):</strong> Review body that approves, defers, or rejects change requests based on risk and business impact.</li>
+                    <li><strong>Maintenance Windows:</strong> Pre-scheduled low-traffic periods (typically 2–4 AM weekends) when disruptive changes are executed.</li>
+                    <li><strong>Rollback Procedure:</strong> Every change must have a documented, tested rollback plan executable within the maintenance window if the change fails.</li>
+                </ul>
+                <div class="highlight"><p><strong>Business Continuity Policy:</strong> Defines how the organization maintains essential services during and after a disruption. <strong>Security Policy:</strong> Mandates baseline configurations, patch timelines, and access controls that change management must preserve. Both are referenced in every change request to ensure compliance.</p></div>
+            </div>
+        </div>
+
+        <div class="section" id="ha">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>High Availability Design</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <p>High availability eliminates Single Points of Failure (SPOFs) by building redundancy at every layer of the network stack.</p>
+                <div class="grid">
+                    <div class="card"><h3>Redundant Power</h3><p>Dual PSUs in servers and switches, redundant UPS units, and generator backup. Loss of any single power component must not cause downtime.</p></div>
+                    <div class="card"><h3>Redundant Links (LAG / ECMP)</h3><p>Multiple physical links bonded via EtherChannel or ECMP routing. Traffic load-balances across all active links; surviving links absorb load automatically on failure.</p></div>
+                    <div class="card"><h3>Redundant Devices (HSRP / VRRP)</h3><p>Two routers share a virtual IP. The active router handles traffic; the standby takes over in seconds if the active fails. Clients never change their default gateway.</p></div>
+                    <div class="card"><h3>Geographic Redundancy</h3><p>Critical systems replicated across physically separate data centers in different power grids and seismic zones. Protects against site-level disasters.</p></div>
+                </div>
+                <div class="highlight"><p><strong>HSRP vs. VRRP:</strong> HSRP (Hot Standby Router Protocol) is Cisco proprietary. VRRP (Virtual Router Redundancy Protocol, RFC 5798) is the open standard equivalent. Both provide active/standby gateway redundancy with sub-second failover.</p></div>
+            </div>
+        </div>
+
+        <div class="section" id="recovery">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Replication, Recovery & the 3-2-1 Rule</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <div class="grid">
+                    <div class="card"><h3>RTO (Recovery Time Objective)</h3><p>Maximum acceptable time to restore a service after a failure. Drives the HA and DR architecture investment -- a 15-minute RTO requires very different infrastructure than a 24-hour RTO.</p></div>
+                    <div class="card"><h3>RPO (Recovery Point Objective)</h3><p>Maximum acceptable data loss measured in time. An RPO of 1 hour means backups must run at least hourly -- any outage loses at most 60 minutes of data.</p></div>
+                    <div class="card"><h3>Synchronous Replication</h3><p>Every write is committed to both primary and replica before acknowledging success. Zero data loss (RPO = 0) but adds latency proportional to distance between sites.</p></div>
+                    <div class="card"><h3>Asynchronous Replication</h3><p>Writes commit to primary immediately; replicated to secondary with a lag. Lower latency but accepts a small data loss window (RPO > 0) during site failure.</p></div>
+                </div>
+                <div class="highlight"><p><strong>The 3-2-1 Backup Rule:</strong> Keep <strong>3</strong> copies of data, on <strong>2</strong> different media types, with <strong>1</strong> copy stored offsite (or in an air-gapped cloud). Protects against ransomware (which encrypts all reachable network shares), hardware failure, and site-level disasters simultaneously.</p></div>
+            </div>
+        </div>
+
+        <div class="section" id="backup">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Backup Methods</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <table>
+                    <tr><th>Method</th><th>What It Backs Up</th><th>Storage Used</th><th>Restore Speed</th></tr>
+                    <tr><td><strong>Full Backup</strong></td><td>Everything, every time</td><td>Highest -- full copy each run</td><td>Fastest -- single backup set</td></tr>
+                    <tr><td><strong>Incremental Backup</strong></td><td>Only changes since the last backup (full or incremental)</td><td>Lowest -- smallest daily sets</td><td>Slowest -- must chain full + every incremental</td></tr>
+                    <tr><td><strong>Differential Backup</strong></td><td>All changes since the last full backup</td><td>Medium -- grows daily until next full</td><td>Fast -- only need full + latest differential</td></tr>
+                    <tr><td><strong>Snapshot</strong></td><td>Point-in-time copy at the storage layer (copy-on-write)</td><td>Low initially -- only stores deltas</td><td>Instant -- no data movement required</td></tr>
+                </table>
+                <div class="highlight"><p>Most enterprise environments use a hybrid approach: weekly full + daily incremental or differential backups, supplemented by storage-layer snapshots for rapid local recovery. The weekly full anchors the restore chain.</p></div>
+            </div>
+        </div>
+
+        <div class="section" id="dr">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Disaster Recovery Planning & Testing</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <p><strong>DR Recovery Sequence (Service Dependency Order):</strong></p>
+                <ul>
+                    <li><strong>1. Network Infrastructure:</strong> Core routing, DNS, DHCP must come online first -- nothing else works without IP connectivity and name resolution.</li>
+                    <li><strong>2. Authentication Services:</strong> Active Directory / LDAP must be restored before any application can authenticate users.</li>
+                    <li><strong>3. Storage & Databases:</strong> Application data stores must be online and consistent before apps start.</li>
+                    <li><strong>4. Application Servers:</strong> Business applications come up after their dependencies are healthy.</li>
+                    <li><strong>5. End-User Services:</strong> Email, file shares, and collaboration tools are restored last.</li>
+                </ul>
+                <p style="margin-top:16px"><strong>Four DR Testing Tiers:</strong></p>
+                <table>
+                    <tr><th>Tier</th><th>Method</th><th>Service Impact</th></tr>
+                    <tr><td><strong>Tabletop Exercise</strong></td><td>Discussion-based walkthrough of the DR plan. No systems touched.</td><td>None</td></tr>
+                    <tr><td><strong>Walkthrough / Checklist</strong></td><td>Each team verifies they can execute their DR procedures on paper.</td><td>None</td></tr>
+                    <tr><td><strong>Simulation</strong></td><td>DR procedures executed against isolated test systems, not production.</td><td>Minimal</td></tr>
+                    <tr><td><strong>Full Failover Test</strong></td><td>Production traffic actually fails over to the DR site. The only real proof that DR works.</td><td>High -- planned maintenance window required</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="section" id="compliance">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Compliance & Data Privacy Frameworks</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <div class="grid">
+                    <div class="card"><h3>GDPR (EU)</h3><p>Mandates that EU citizen data be stored within the EU or in countries with adequate data protection. Requires breach notification within 72 hours. Right to erasure ("right to be forgotten").</p></div>
+                    <div class="card"><h3>HIPAA (US Healthcare)</h3><p>Requires encryption of PHI (Protected Health Information) at rest and in transit. Mandates audit logs for all access to patient records. Minimum 6-year log retention.</p></div>
+                    <div class="card"><h3>PCI DSS (Payment Cards)</h3><p>Requires network segmentation isolating cardholder data environments (CDE). Mandates quarterly vulnerability scans and annual penetration testing. 1-year log retention minimum.</p></div>
+                    <div class="card"><h3>SOX (US Financial)</h3><p>Requires 7-year retention of financial records and their audit trails. IT controls must prevent unauthorized modification of financial data -- change management logs are evidence.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="lifecycle">
+            <div class="section-header" onclick="toggle(this)">
+                <h2>Modern Network Operations Lifecycle</h2>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-body">
+                <p>Network operations is not a reactive break-fix function -- it is a continuous closed-loop lifecycle where each phase feeds the next.</p>
+                <div class="pillars">
+                    <div class="pillar">
+                        <div class="pillar-num">01 / Observe</div>
+                        <h3>Monitor & Baseline</h3>
+                        <p>Continuously collect telemetry via SNMP, syslog, NetFlow, and synthetic testing. Maintain baselines to distinguish anomalies from normal variation.</p>
+                    </div>
+                    <div class="pillar">
+                        <div class="pillar-num">02 / Detect</div>
+                        <h3>Alert & Correlate</h3>
+                        <p>SIEM correlates events across sources. Threshold breaches trigger automated alerts routed to the right team at the right severity level.</p>
+                    </div>
+                    <div class="pillar">
+                        <div class="pillar-num">03 / Respond</div>
+                        <h3>Diagnose & Remediate</h3>
+                        <p>CLI tools, packet captures, and topology docs guide rapid root-cause isolation. Change control ensures fixes are documented and reversible.</p>
+                    </div>
+                    <div class="pillar">
+                        <div class="pillar-num">04 / Improve</div>
+                        <h3>Post-Mortem & Harden</h3>
+                        <p>Post-incident reviews identify systemic gaps. DR tests validate recovery procedures. Compliance audits verify controls remain effective as the environment evolves.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    <script>
+        function toggle(header) {
+            const body = header.nextElementSibling;
+            const arrow = header.querySelector('.arrow');
+            body.classList.toggle('open');
+            arrow.classList.toggle('open');
+        }
+    </script>
+</body>
+</html>
